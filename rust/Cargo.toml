@@ -1,0 +1,11 @@
+[package]
+name = "verified-dns-rs"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "RFC 1035 DNS wire-format parser in #![forbid(unsafe_code)] Rust, backed by Lean 4 termination and bounds-safety proofs."
+repository = "https://github.com/meerlinconrad-ops/verified-dns-rs"
+keywords = ["dns", "rfc1035", "formal-verification", "lean4", "security"]
+categories = ["network-programming", "parser-implementations"]
+
+[dependencies]

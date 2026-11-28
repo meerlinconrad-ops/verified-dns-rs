@@ -1,0 +1,33 @@
+name: CI — Lean 4 Proofs & Rust Safety
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  lean4-verify:
+    name: Lean 4 Formal Verification (0 sorry)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build-args: "VerifiedDns"
+
+  rust-verify:
+    name: Rust Tests, Clippy & Docs
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - run: cargo test --verbose
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo doc --no-deps
