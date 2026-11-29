@@ -6,6 +6,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 > **Zero-Mathlib Lean 4 formal proofs eliminating classic DNS parser CVEs (compression pointer infinite loops & out-of-bounds reads), paired 1:1 with a zero-dependency `#![forbid(unsafe_code)]` Rust crate.**
+>
+> 🚀 **[Try the Live WebAssembly Security Playground →](https://meerlinconrad-ops.github.io/verified-dns-rs/)** (runs the actual Rust crate compiled to `.wasm` side-by-side against the vulnerable C parser!)
 
 ---
 

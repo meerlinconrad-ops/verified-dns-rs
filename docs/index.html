@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>verified-dns-rs — Live Lean 4 + Rust WebAssembly Security Playground</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #121826;
+      --border: #1f293d;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+    header { margin-bottom: 2rem; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    .badge {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--accent);
+    }
+    h1 { margin: 0 0 0.6rem; font-size: clamp(1.7rem, 3.5vw, 2.35rem); letter-spacing: -0.02em; }
+    .sub { color: var(--muted); max-width: 72ch; margin: 0; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 1.25rem; }
+    @media (min-width: 780px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem;
+    }
+    .card h2 { margin: 0 0 0.75rem; font-size: 1.05rem; display: flex; align-items: center; gap: 0.5rem; }
+    .presets { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    button {
+      background: #1a2335;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.5rem 0.85rem;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); background: #212d44; }
+    button.primary { background: var(--accent); color: #06101c; border-color: var(--accent); font-weight: 600; }
+    button.primary:hover { filter: brightness(1.08); }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 0.35rem; }
+    textarea, input[type="number"] {
+      width: 100%;
+      background: #090d14;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.7rem;
+      font-family: var(--mono);
+      font-size: 0.9rem;
+    }
+    .row { display: flex; gap: 0.75rem; align-items: flex-end; margin-top: 0.75rem; flex-wrap: wrap; }
+    .out {
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      padding: 0.9rem;
+      border-radius: 10px;
+      background: #090d14;
+      border: 1px solid var(--border);
+      white-space: pre-wrap;
+      min-height: 112px;
+    }
+    .ok { border-color: rgba(34, 197, 94, 0.5); color: #bbf7d0; }
+    .err { border-color: rgba(239, 68, 68, 0.55); color: #fecaca; }
+    .warn { border-color: rgba(245, 158, 11, 0.55); color: #fde68a; }
+    .theorem {
+      margin-top: 0.75rem;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--accent);
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    footer { margin-top: 2.5rem; color: var(--muted); font-size: 0.85rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="badge-row">
+        <span class="badge">Lean 4.35.0 • 0 sorry</span>
+        <span class="badge">Rust #![forbid(unsafe_code)]</span>
+        <span class="badge" id="wasm-status">Loading verified_dns.wasm…</span>
+      </div>
+      <h1>verified-dns-rs — Live WebAssembly Playground</h1>
+      <p class="sub">
+        Test malicious RFC 1035 DNS wire-format packets live in your browser against the actual
+        <strong>Rust crate compiled to WebAssembly</strong> (backed by 11 machine-checked Lean 4
+        theorems) side-by-side with the classic vulnerable C parser.
+      </p>
+    </header>
+
+    <div class="card" style="margin-bottom: 1.25rem;">
+      <h2>1. Choose an Attack / Packet Preset (or edit raw hex bytes)</h2>
+      <div class="presets">
+        <button data-hex="c0 00" data-off="0">💣 CWE-835 Self-Loop (0xC0 0x00)</button>
+        <button data-hex="c0 02 c0 00" data-off="0">💣 CWE-835 Mutual 2-Node Loop</button>
+        <button data-hex="c0" data-off="0">💥 CWE-125 Truncated Pointer</button>
+        <button data-hex="05 61 62" data-off="0">💥 CWE-125 Truncated Label</button>
+        <button data-hex="40 61" data-off="0">⚠️ RFC 1035 Reserved Tag (0x40)</button>
+        <button data-hex="07 65 78 61 6d 70 6c 65 03 63 6f 6d 00" data-off="0">✅ Valid: example.com</button>
+        <button data-hex="03 63 6f 6d 00 07 65 78 61 6d 70 6c 65 c0 00" data-off="5">✅ Valid Compression Pointer</button>
+      </div>
+      <label for="hex-input">DNS Wire-Format Payload (Hex Bytes)</label>
+      <textarea id="hex-input" rows="2">c0 00</textarea>
+      <div class="row">
+        <div style="width: 150px;">
+          <label for="off-input">Start Offset</label>
+          <input id="off-input" type="number" min="0" value="0" />
+        </div>
+        <button class="primary" id="run-btn">Run Both Parsers (Live WASM)</button>
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <h2>🛡️ Verified Rust (Live WASM) + Lean 4 Proof</h2>
+        <div id="rust-out" class="out">Waiting for WASM…</div>
+        <div id="lean-ref" class="theorem"></div>
+      </div>
+
+      <div class="card">
+        <h2>☠️ Legacy C Parser (<code>c-legacy/dns_vulnerable.c</code>)</h2>
+        <div id="c-out" class="out">Click "Run Both Parsers" to simulate…</div>
+        <div class="theorem" style="color: var(--muted);">
+          Simulated step-capped C execution (halted at 32 hops to protect your browser tab).
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <div>
+        Source: <a href="https://github.com/meerlinconrad-ops/verified-dns-rs" target="_blank" rel="noreferrer">github.com/meerlinconrad-ops/verified-dns-rs</a>
+        • <a href="https://github.com/meerlinconrad-ops/otp-verification" target="_blank" rel="noreferrer">otp-verification (Lean 4 + MLX LoRA)</a>
+      </div>
+      <div>Built with Lean 4 + Rust + WebAssembly (0 JS dependencies)</div>
+    </footer>
+  </div>
+
+  <script>
+    const ERR_MAP = {
+      [-1]: { name: "ParseError::TruncatedHeader", cwe: "RFC 1035 §4.1.1", theorem: "VerifiedDns.parseHeader_short_fails" },
+      [-2]: { name: "ParseError::OutOfBounds", cwe: "CWE-125 (Out-of-Bounds Read)", theorem: "VerifiedDns.parseName_oob_fails / parseName_truncated_pointer_rejected" },
+      [-3]: { name: "ParseError::InvalidLabelLength", cwe: "RFC 1035 §2.3.4 (Label > 63 / Reserved)", theorem: "VerifiedDns.parseName_reserved_label_rejected" },
+      [-4]: { name: "ParseError::CompressionLoop", cwe: "CWE-835 (Infinite Loop DoS)", theorem: "VerifiedDns.parseName_self_pointer_rejected / parseNameAux_zero_fuel" },
+      [-5]: { name: "ParseError::NameTooLong", cwe: "CWE-120 / RFC 1035 §2.3.4 (> 255 bytes)", theorem: "VerifiedDns.parseName_labels_le_63" },
+    };
+
+    let wasm = null;
+
+    function parseHex(str) {
+      const cleaned = str.replace(/[^0-9a-fA-F]/g, " ").trim();
+      if (!cleaned) return new Uint8Array(0);
+      const parts = cleaned.split(/\s+/);
+      const bytes = new Uint8Array(parts.length);
+      for (let i = 0; i < parts.length; i++) {
+        const v = parseInt(parts[i], 16);
+        if (Number.isNaN(v) || v < 0 || v > 255) throw new Error(`Invalid hex byte: "${parts[i]}"`);
+        bytes[i] = v;
+      }
+      return bytes;
+    }
+
+    function simulateLegacyC(bytes, startOff) {
+      let off = startOff;
+      let steps = 0;
+      const trace = [];
+      while (steps < 32) {
+        steps++;
+        if (off >= bytes.length) {
+          return { status: "vuln", text: `💥 CWE-125 OUT-OF-BOUNDS READ!\nTried to read pkt[${off}] (pkt_len = ${bytes.length}).\nUndefined Behavior / Segfault / Heap Leak.` };
+        }
+        const tag = bytes[off];
+        if (tag === 0) {
+          return { status: "ok", text: `Returned offset ${off + 1} in ${steps} step(s).\n(No bounds or loop protection was checked.)` };
+        }
+        if ((tag & 0xC0) === 0xC0) {
+          if (off + 1 >= bytes.length) {
+            return { status: "vuln", text: `💥 CWE-125 OUT-OF-BOUNDS READ!\nPointer at pkt[${off}] tried to read pkt[${off + 1}] past EOF (${bytes.length}).` };
+          }
+          const target = ((tag & 0x3F) << 8) | bytes[off + 1];
+          trace.push(`hop ${steps}: off ${off} -> ${target}`);
+          off = target;
+          continue;
+        }
+        if (tag > 63) {
+          return { status: "vuln", text: `💥 CWE-120 / CORRUPTION!\nLegacy C ignores reserved bits (tag = 0x${tag.toString(16)}) and calls memcpy(..., ${tag}) -> OOB/Overflow.` };
+        }
+        if (off + 1 + tag > bytes.length) {
+          return { status: "vuln", text: `💥 CWE-125 OUT-OF-BOUNDS memcpy!\nmemcpy(out, pkt + ${off + 1}, ${tag}) reads ${off + 1 + tag - bytes.length} byte(s) past packet end.` };
+        }
+        off += 1 + tag;
+      }
+      return {
+        status: "vuln",
+        text: `♾️ CWE-835 INFINITE LOOP (DoS)!\nLegacy C stuck in compression-pointer cycle:\n${trace.slice(0, 6).join("\n")}\n… (halted after 32 hops; real C resolver hangs CPU at 100%).`
+      };
+    }
+
+    function run() {
+      if (!wasm) return;
+      const rustOut = document.getElementById("rust-out");
+      const leanRef = document.getElementById("lean-ref");
+      const cOut = document.getElementById("c-out");
+
+      let bytes;
+      try {
+        bytes = parseHex(document.getElementById("hex-input").value);
+      } catch (e) {
+        rustOut.className = "out warn";
+        rustOut.textContent = e.message;
+        return;
+      }
+      const offset = Math.max(0, parseInt(document.getElementById("off-input").value, 10) || 0);
+
+      const mem = new Uint8Array(wasm.memory.buffer);
+      const inPtr = wasm.input_ptr();
+      const outPtr = wasm.output_ptr();
+      mem.set(bytes, inPtr);
+
+      const rc = wasm.parse_dns_name_wasm(bytes.length, offset);
+      if (rc >= 0) {
+        const decoded = new TextDecoder().decode(new Uint8Array(wasm.memory.buffer, outPtr, rc));
+        rustOut.className = "out ok";
+        rustOut.textContent = `✅ Ok: ${decoded}\nParsed safely in 0 unsafe blocks.`;
+        leanRef.textContent = "Proven invariant: VerifiedDns.parseName_labels_le_63 (all labels <= 63 bytes)";
+      } else {
+        const info = ERR_MAP[rc] || { name: `Unknown(${rc})`, cwe: "", theorem: "" };
+        rustOut.className = "out err";
+        rustOut.textContent = `🛡️ SAFELY REJECTED: ${info.name}\nMitigated: ${info.cwe}`;
+        leanRef.textContent = `Lean 4 Theorem: ${info.theorem}`;
+      }
+
+      const cRes = simulateLegacyC(bytes, offset);
+      cOut.className = cRes.status === "vuln" ? "out err" : "out ok";
+      cOut.textContent = cRes.text;
+    }
+
+    document.querySelectorAll(".presets button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById("hex-input").value = btn.dataset.hex;
+        document.getElementById("off-input").value = btn.dataset.off;
+        run();
+      });
+    });
+    document.getElementById("run-btn").addEventListener("click", run);
+
+    WebAssembly.instantiateStreaming(fetch("./verified_dns.wasm"), {})
+      .catch(() => fetch("./verified_dns.wasm").then((r) => r.arrayBuffer()).then((b) => WebAssembly.instantiate(b, {})))
+      .then(({ instance }) => {
+        wasm = instance.exports;
+        const status = document.getElementById("wasm-status");
+        status.textContent = "WASM Ready (verified_dns.wasm)";
+        status.style.color = "#4ade80";
+        run();
+      })
+      .catch((err) => {
+        document.getElementById("wasm-status").textContent = "WASM Load Error";
+        document.getElementById("rust-out").textContent = String(err);
+      });
+  </script>
+</body>
+</html>
