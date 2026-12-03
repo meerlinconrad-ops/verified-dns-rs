@@ -70,5 +70,7 @@ cargo doc --no-deps
 
 ## Part of the Verified Security & Local-AI Ecosystem
 
+- 🛡️ [`agent-audit`](https://github.com/meerlinconrad-ops/agent-audit) — Zero-dependency `#![forbid(unsafe_code)]` Rust CLI security scanner for AI agents, MCP configs & local LLMs
+- 🔏 [`verified-asn1-rs`](https://github.com/meerlinconrad-ops/verified-asn1-rs) — Pure Lean 4 Canonical ASN.1 DER Parser (eliminating CWE-190 & CWE-125) + Safe Rust
 - 🔐 [`otp-verification`](https://github.com/meerlinconrad-ops/otp-verification) — Formally verified Cryptography (Lean 4) + Affine-Key Rust + Local-AI MLX/TRL LoRA Flywheel
 - 🌐 [`verified-dns-rs`](https://github.com/meerlinconrad-ops/verified-dns-rs) — Formally verified RFC 1035 DNS Wire-Format Parser (Lean 4 + Rust)
